@@ -1,12 +1,17 @@
 from app.agent.llm import llm
 from app.agent.schemas import RouteDecision
 from langchain_core.messages import HumanMessage, SystemMessage
-
+import json
+from app.agent.schemas import RouteDecision
+from app.cache import get_cached_route, cache_route
 
 router_llm = llm.with_structured_output(RouteDecision)
 
 
 async def route_request(message: str) -> RouteDecision:
+    cached = await get_cached_route(message)
+    if cached is not None:
+        return RouteDecision(**cached)
     response = await router_llm.ainvoke(
         [
             SystemMessage(
@@ -23,5 +28,8 @@ async def route_request(message: str) -> RouteDecision:
             HumanMessage(content=message),
         ]
     )
+    
+    decision = response.model_dump()
+    await cache_route(message, decision,)
 
     return response

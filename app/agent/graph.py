@@ -4,11 +4,11 @@ import json
 from sqlalchemy.ext.asyncio import AsyncSession
 from langgraph.graph import StateGraph, START, END
 from langgraph.runtime import Runtime
-from app.agent.service import educational_agent
 from app.rag.retriever import retrieve_chunks
+from app.agent.service import educational_agent
 from app.agent.router import route_request
 from app.agent.quiz import generate_quiz
-
+from app.agent.calculator import calculate
 @dataclass
 class ChatContext:
     db: AsyncSession
@@ -56,9 +56,21 @@ async def reject_node(state: ChatState):
     
 async def quiz_node(state: ChatState):
     quiz = await generate_quiz(state["user_message"])
-    return {"response": json.dumps(quiz.model_dump(), ensure_ascii=False), "response_type": "quiz",
+    return {"response": json.dumps(quiz.model_dump(), ensure_ascii=False), "response_type": "quiz", "sources": None,
 }
  
+async def calculator_node(state: ChatState):
+    response = await calculate(
+        state["user_message"]
+    )
+
+    return {
+        "response": response,
+        "response_type": "text",
+    }
+    
+    
+
 from langgraph.runtime import Runtime
 
 from app.rag.retriever import retrieve_chunks
@@ -117,6 +129,7 @@ builder.add_node("educational", educational_node)
 builder.add_node("rag", rag_node)
 builder.add_node("reject", reject_node)
 builder.add_node("quiz", quiz_node)
+builder.add_node("calculator", calculator_node)
 builder.add_edge(
     START,
     "route",
@@ -129,6 +142,7 @@ builder.add_conditional_edges(
         "normal": "educational",
         "rag": "rag",
         "quiz": "quiz",
+        "calculator": "calculator",
         "reject": "reject",
     },
 )
@@ -136,6 +150,7 @@ builder.add_conditional_edges(
 builder.add_edge("educational", END)
 builder.add_edge("rag", END)
 builder.add_edge("quiz", END)
+builder.add_edge("calculator", END)
 builder.add_edge("reject", END)
 
 chat_graph = builder.compile()

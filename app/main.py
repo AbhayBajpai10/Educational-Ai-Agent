@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Depends, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse
 from sqlalchemy import text, select
 from app.database import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +16,7 @@ from app.agent.graph import chat_graph
 from app.rag.chunker import split_documents
 from app.rag.loader import load_pdf
 from app.rag.ingestion import ingest_pdf
+from app.exception import AppException
 
 app = FastAPI(title=settings.app_name)
 app.include_router(chat_router)
@@ -23,6 +24,21 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=settings.jwt_secret_key
 )
+
+@app.exception_handler(AppException)
+async def app_exception_handler(
+    request: Request,
+    exc: AppException,
+):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": {
+                "code": exc.code,
+                "message": exc.message,
+            }
+        },
+    )
 
 @app.get("/health")
 async def health(db:AsyncSession= Depends(get_db) ):
@@ -193,4 +209,17 @@ async def test_router(message: str):
     return {
         "educational": decision.educational,
         "intent": decision.intent,
+    }
+    
+    
+from app.redis import redis_client
+
+@app.get("/test-redis")
+async def test_redis():
+    await redis_client.set("test_key", "hello", ex=60)
+
+    value = await redis_client.get("test_key")
+
+    return {
+        "redis": value,
     }

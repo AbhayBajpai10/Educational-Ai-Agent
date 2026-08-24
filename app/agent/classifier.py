@@ -1,7 +1,7 @@
 from langchain_core.messages import HumanMessage, SystemMessage
 from app.agent.llm import llm
 from app.agent.prompts import classifier_prompt, langgraph_prompt
-
+# THIS FILE NOT IN USE
 def extract_text(content) -> str:
     if isinstance(content, str):
         return content

@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     database_url: str
     google_client_id: str
     google_client_secret: str
-
+    redis_url: str
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
     gemini_api_key: str

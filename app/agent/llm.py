@@ -4,7 +4,7 @@ from app.config import settings
 
 
 llm = ChatGoogleGenerativeAI(
-    model="gemini-3.5-flash",
+    model="gemini-3.5-flash-lite",
     google_api_key=settings.gemini_api_key,
     temperature=0,
 )

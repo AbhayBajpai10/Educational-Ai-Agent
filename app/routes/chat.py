@@ -19,7 +19,6 @@ async def chat(
     identity: Identity = Depends(get_current_identity),
     db: AsyncSession = Depends(get_db),
 ):
-    try:
           
         conversation=await chat_service.get_or_create_conversation(
             db=db,
@@ -27,11 +26,7 @@ async def chat(
             conversation_id=request.conversation_id,
         )
         
-        await chat_service.save_user_message(
-            db=db,
-            conversation_id=conversation.id,
-            content=request.message,
-        )
+        
         
         history = await chat_service.get_conversation_history(
         db=db,
@@ -53,6 +48,13 @@ async def chat(
 
         ai_response = graph_result["response"]
         
+        
+        await chat_service.save_user_message(
+                    db=db,
+                    conversation_id=conversation.id,
+                    content=request.message,
+        )
+        
         await chat_service.save_ai_message(
         db=db,
         conversation_id=conversation.id,
@@ -68,10 +70,4 @@ async def chat(
             conversation_id=conversation.id,
             type=graph_result["response_type"],
             content=content,
-        )
-    
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail=str(exc),
         )

@@ -1,6 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from app.exception import AppException
 from app.models.conversation import Conversation
 from app.models.message import Message
 
@@ -20,7 +20,11 @@ class ChatService:
             )
             conversation=result.scalar_one_or_none()
             if conversation is None:
-                raise ValueError("Conversation not found")
+                raise AppException(
+                    message="Conversation not found",
+                    status_code=404,
+                    code="CONVERSATION_NOT_FOUND",
+                )
             return conversation
         
         conversation=Conversation(
@@ -30,6 +34,19 @@ class ChatService:
         await db.flush()
         return conversation
     
+    
+    
+    async def get_conversation_history(
+        self,
+        db: AsyncSession,
+        conversation_id: int,
+    )->list[Message]:
+        result = await db.execute(
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.created_at)
+    )
+        return list(result.scalars().all())
     
     
     async def save_user_message(
@@ -46,20 +63,6 @@ class ChatService:
         )
         db.add(message)
         return message
-    
-    
-    
-    async def get_conversation_history(
-        self,
-        db: AsyncSession,
-        conversation_id: int,
-    )->list[Message]:
-        result = await db.execute(
-        select(Message)
-        .where(Message.conversation_id == conversation_id)
-        .order_by(Message.created_at)
-    )
-        return list(result.scalars().all())
     
     
     async def save_ai_message(
